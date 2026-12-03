@@ -41,6 +41,30 @@ def get_text(item, *tags):
             return el.text.strip()
     return ""
 
+def get_all(item, tag):
+    """Returneaza toate valorile unui tag repetat (ex. additional_image_link)."""
+    return [c.text.strip() for c in item if c.tag == tag and c.text and c.text.strip()]
+
+EXCLUDE_IMG = [
+    "marka",                             # logo/marca generica
+    "bum.webp", "bum-1.webp",           # marsupiu: logo + infografic 6in1
+    "marsupiu-bebe-1.jpg",              # marsupiu: infografic tehnic cu sageti
+    "catelu-1.webp", "catelu.webp",     # ham ursulет: infografice (nu prinde catelu-2.webp)
+    "copie-6-8642",                     # ham ursulет: logo text
+    "catelu-4.webp", "catelu-5.webp",   # ham catelus: infografice
+    "5-7973",                           # ham catelus: logo text
+    "bufnita-_simplu",                  # ham bufnita: logo
+    "ham-de-ce.png",                    # ham bufnita: infografic "de ce sa alegi"
+    "instructiuni.png",                 # ham: infografic instructiuni
+    "saltea", "patut-inclus",           # genti: accesorii separate
+    "-i-2.webp",                        # genti: infografic dimensiuni
+]
+
+def poza_ok(url):
+    """True daca poza e potrivita pentru Google Shopping (nu e infografic/logo)."""
+    u = url.lower()
+    return not any(kw in u for kw in EXCLUDE_IMG)
+
 def fix_price(val):
     """'159' sau '189 Lei' -> '159.00 RON'"""
     if not val:
@@ -162,6 +186,7 @@ def main():
         description  = get_text(item, "description", "descriere-fara-html")
         link         = get_text(item, "link")
         image_link   = get_text(item, "image_link")
+        extra_images = [u for u in get_all(item, "additional_image_link") if poza_ok(u)][:5]
         sale_price_r = get_text(item, "sale_price")
         regular_pr   = get_text(item, "regular_price")
         availability = get_text(item, "availability")
@@ -192,6 +217,8 @@ def main():
         etree.SubElement(entry, f"{G}description").text  = description
         etree.SubElement(entry, f"{G}link").text         = fix_link(link)
         etree.SubElement(entry, f"{G}image_link").text   = image_link
+        for extra_url in extra_images:
+            etree.SubElement(entry, f"{G}additional_image_link").text = extra_url
         etree.SubElement(entry, f"{G}price").text        = price
 
         if sale_price and sale_price != price:
